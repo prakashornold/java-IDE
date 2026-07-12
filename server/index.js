@@ -62,6 +62,16 @@ async function ensureTables() {
     )
   `);
 
+  // Add password_hash if the table existed before this column was introduced
+  const [[cols]] = await pool.query(
+    `SELECT COUNT(*) AS cnt FROM information_schema.columns
+     WHERE table_schema = DATABASE() AND table_name = 'user_profiles' AND column_name = 'password_hash'`
+  );
+  if (cols.cnt === 0) {
+    await pool.query(`ALTER TABLE user_profiles ADD COLUMN password_hash VARCHAR(255) AFTER email`);
+    console.log('Added password_hash column to user_profiles');
+  }
+
   console.log('Tables verified/created');
 }
 
