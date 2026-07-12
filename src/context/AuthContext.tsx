@@ -13,8 +13,7 @@ interface AuthContextType {
   loading: boolean;
   isAdmin: boolean;
   token: string | null;
-  signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string, firstName: string, lastName: string) => Promise<void>;
+  signInWithGoogle: () => void;
   signOut: () => void;
 }
 
@@ -25,6 +24,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [token, setToken] = useState<string | null>(localStorage.getItem('auth_token'));
   const [loading, setLoading] = useState(true);
+
+  // Pick up token dropped in URL after Google OAuth redirect
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const urlToken = params.get('token');
+    if (urlToken) {
+      localStorage.setItem('auth_token', urlToken);
+      setToken(urlToken);
+      params.delete('token');
+      const newSearch = params.toString();
+      window.history.replaceState({}, '', window.location.pathname + (newSearch ? `?${newSearch}` : ''));
+    }
+  }, []);
 
   useEffect(() => {
     const hostname = window.location.hostname;
@@ -63,20 +75,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .finally(() => setLoading(false));
   }, [token]);
 
-  const signIn = async (email: string, password: string) => {
-    const { data } = await api.post('/auth/login', { email, password });
-    localStorage.setItem('auth_token', data.token);
-    setToken(data.token);
-    setUser({ id: data.user.id, email: data.user.email });
-    setProfile(data.user);
-  };
-
-  const signUp = async (email: string, password: string, firstName: string, lastName: string) => {
-    const { data } = await api.post('/auth/register', { email, password, first_name: firstName, last_name: lastName });
-    localStorage.setItem('auth_token', data.token);
-    setToken(data.token);
-    setUser({ id: data.user.id, email: data.user.email });
-    setProfile(data.user);
+  const signInWithGoogle = () => {
+    const apiBase = import.meta.env.VITE_API_URL || '/api';
+    window.location.href = `${apiBase}/auth/google`;
   };
 
   const signOut = () => {
@@ -87,7 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, isAdmin: profile?.is_admin ?? false, token, signIn, signUp, signOut }}>
+    <AuthContext.Provider value={{ user, profile, loading, isAdmin: profile?.is_admin ?? false, token, signInWithGoogle, signOut }}>
       {children}
     </AuthContext.Provider>
   );
