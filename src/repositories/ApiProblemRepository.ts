@@ -2,11 +2,15 @@ import api from '../config/api';
 import { IProblemRepository } from './IProblemRepository';
 import { JavaProblem, ProblemFilter } from '../types/problem.types';
 
+function asArray(data: unknown): JavaProblem[] {
+  return Array.isArray(data) ? data : [];
+}
+
 export class ApiProblemRepository implements IProblemRepository {
   async getAll(): Promise<JavaProblem[]> {
     try {
       const { data } = await api.get('/problems');
-      return data || [];
+      return asArray(data);
     } catch {
       return [];
     }
@@ -15,7 +19,7 @@ export class ApiProblemRepository implements IProblemRepository {
   async getById(id: string): Promise<JavaProblem | null> {
     try {
       const { data } = await api.get(`/problems/${id}`);
-      return data;
+      return data && typeof data === 'object' && !Array.isArray(data) ? data : null;
     } catch {
       return null;
     }
@@ -24,7 +28,7 @@ export class ApiProblemRepository implements IProblemRepository {
   async getByNumber(number: number): Promise<JavaProblem | null> {
     try {
       const { data } = await api.get(`/problems/by-number/${number}`);
-      return data;
+      return data && typeof data === 'object' && !Array.isArray(data) ? data : null;
     } catch {
       return null;
     }
@@ -33,7 +37,7 @@ export class ApiProblemRepository implements IProblemRepository {
   async getRandom(): Promise<JavaProblem | null> {
     try {
       const { data } = await api.get('/problems/random');
-      return data;
+      return data && typeof data === 'object' && !Array.isArray(data) ? data : null;
     } catch {
       return null;
     }
@@ -45,7 +49,7 @@ export class ApiProblemRepository implements IProblemRepository {
       if (filter.difficulty && filter.difficulty !== 'all') params.difficulty = filter.difficulty;
       if (filter.searchTerm) params.search = filter.searchTerm;
       const { data } = await api.get('/problems', { params });
-      return data || [];
+      return asArray(data);
     } catch {
       return [];
     }
