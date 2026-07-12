@@ -7,11 +7,10 @@ export class JavaCompilerService implements ICompilerService {
   private serviceUrl: string;
 
   constructor() {
-    const supabaseUrl = appConfig.database.supabase?.url;
-    if (!supabaseUrl) {
-      throw new Error('Compiler service URL is not configured');
+    if (!appConfig.compiler.serviceUrl) {
+      throw new Error('VITE_COMPILER_SERVICE_URL is not configured');
     }
-    this.serviceUrl = appConfig.compiler.serviceUrl || `${supabaseUrl}/functions/v1/compile-java`;
+    this.serviceUrl = appConfig.compiler.serviceUrl;
   }
 
   private extractMainClassName(code: string): string {

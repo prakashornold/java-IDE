@@ -1,127 +1,93 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { User, Session } from '@supabase/supabase-js';
-import { supabase } from '../config/supabase';
+import api from '../config/api';
 import { UserProfile } from '../types/user.types';
 
+interface AuthUser {
+  id: string;
+  email: string;
+}
+
 interface AuthContextType {
-  user: User | null;
+  user: AuthUser | null;
   profile: UserProfile | null;
-  session: Session | null;
   loading: boolean;
   isAdmin: boolean;
-  signOut: () => Promise<void>;
+  token: string | null;
+  signIn: (email: string, password: string) => Promise<void>;
+  signUp: (email: string, password: string, firstName: string, lastName: string) => Promise<void>;
+  signOut: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
+  const [token, setToken] = useState<string | null>(localStorage.getItem('auth_token'));
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const initializeAuth = async () => {
-      try {
-        // Auto dev login on localhost — mock admin, no credentials needed
-        const hostname = window.location.hostname;
-        const isLocal = hostname === 'localhost' || hostname === '127.0.0.1';
-
-        if (isLocal) {
-          const mockUser = {
-            id: 'dev-admin-local',
-            email: 'dev@localhost',
-            app_metadata: {},
-            aud: 'authenticated',
-            created_at: new Date().toISOString(),
-            user_metadata: { first_name: 'Dev', last_name: 'Admin' },
-          } as User;
-
-          const mockProfile: UserProfile = {
-            id: 'dev-admin-local',
-            email: 'dev@localhost',
-            first_name: 'Dev',
-            last_name: 'Admin',
-            is_admin: true,
-            is_blocked: false,
-          };
-
-          setUser(mockUser);
-          setProfile(mockProfile);
-          setLoading(false);
-          return;
-        }
-
-        const { data: { session } } = await supabase.auth.getSession();
-        setSession(session);
-        setUser(session?.user ?? null);
-        if (session?.user) {
-          await loadUserProfile(session.user.id);
-        } else {
-          setLoading(false);
-        }
-      } catch (error) {
-        console.error('Error initializing auth:', error);
-        setLoading(false);
-      }
-    };
-
-    initializeAuth();
-
-    // On localhost we use a mock user — skip the auth state listener
     const hostname = window.location.hostname;
     const isLocal = hostname === 'localhost' || hostname === '127.0.0.1';
-    if (isLocal) return;
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      (async () => {
-        setSession(session);
-        setUser(session?.user ?? null);
-        if (session?.user) {
-          await loadUserProfile(session.user.id);
-        } else {
-          setProfile(null);
-        }
-        setLoading(false);
-      })();
-    });
-
-    return () => subscription.unsubscribe();
-  }, []);
-
-  const loadUserProfile = async (userId: string) => {
-    try {
-      const { data, error } = await supabase
-        .from('user_profiles')
-        .select('*')
-        .eq('id', userId)
-        .maybeSingle();
-
-      if (error) {
-        console.error('Error loading user profile:', error);
-      } else {
-        setProfile(data);
-      }
-    } catch (error) {
-      console.error('Error loading user profile:', error);
-    } finally {
+    if (isLocal) {
+      const mockUser: AuthUser = { id: 'dev-admin-local', email: 'dev@localhost' };
+      const mockProfile: UserProfile = {
+        id: 'dev-admin-local',
+        email: 'dev@localhost',
+        first_name: 'Dev',
+        last_name: 'Admin',
+        is_admin: true,
+        is_blocked: false,
+      };
+      setUser(mockUser);
+      setProfile(mockProfile);
       setLoading(false);
+      return;
     }
+
+    if (!token) {
+      setLoading(false);
+      return;
+    }
+
+    api.get('/auth/me')
+      .then(({ data }) => {
+        setUser({ id: data.id, email: data.email });
+        setProfile(data);
+      })
+      .catch(() => {
+        localStorage.removeItem('auth_token');
+        setToken(null);
+      })
+      .finally(() => setLoading(false));
+  }, [token]);
+
+  const signIn = async (email: string, password: string) => {
+    const { data } = await api.post('/auth/login', { email, password });
+    localStorage.setItem('auth_token', data.token);
+    setToken(data.token);
+    setUser({ id: data.user.id, email: data.user.email });
+    setProfile(data.user);
   };
 
-  const signOut = async () => {
-    await supabase.auth.signOut();
+  const signUp = async (email: string, password: string, firstName: string, lastName: string) => {
+    const { data } = await api.post('/auth/register', { email, password, first_name: firstName, last_name: lastName });
+    localStorage.setItem('auth_token', data.token);
+    setToken(data.token);
+    setUser({ id: data.user.id, email: data.user.email });
+    setProfile(data.user);
+  };
+
+  const signOut = () => {
+    localStorage.removeItem('auth_token');
+    setToken(null);
     setUser(null);
     setProfile(null);
-    setSession(null);
   };
 
-  const isAdmin = profile?.is_admin ?? false;
-
   return (
-    <AuthContext.Provider value={{ user, profile, session, loading, isAdmin, signOut }}>
+    <AuthContext.Provider value={{ user, profile, loading, isAdmin: profile?.is_admin ?? false, token, signIn, signUp, signOut }}>
       {children}
     </AuthContext.Provider>
   );
@@ -129,8 +95,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth() {
   const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
+  if (!context) throw new Error('useAuth must be used within an AuthProvider');
   return context;
 }
