@@ -7,10 +7,7 @@ export class JavaCompilerService implements ICompilerService {
   private serviceUrl: string;
 
   constructor() {
-    if (!appConfig.compiler.serviceUrl) {
-      throw new Error('VITE_COMPILER_SERVICE_URL is not configured');
-    }
-    this.serviceUrl = appConfig.compiler.serviceUrl;
+    this.serviceUrl = appConfig.compiler.serviceUrl || '';
   }
 
   private extractMainClassName(code: string): string {
@@ -36,6 +33,9 @@ export class JavaCompilerService implements ICompilerService {
   }
 
   async execute(code: string, stdin: string = ''): Promise<CompilerResponse> {
+    if (!this.serviceUrl) {
+      return { error: 'Compiler service URL is not configured. Set VITE_COMPILER_SERVICE_URL in your environment.', status: 'error' };
+    }
     try {
       const filename = this.extractMainClassName(code);
 
