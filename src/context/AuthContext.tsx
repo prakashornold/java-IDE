@@ -1,93 +1,118 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import api from '../config/api';
+import { Session, User } from '@supabase/supabase-js';
+import { supabase } from '../lib/supabase';
 import { UserProfile } from '../types/user.types';
 
-interface AuthUser {
-  id: string;
-  email: string;
-}
-
 interface AuthContextType {
-  user: AuthUser | null;
+  user: User | null;
   profile: UserProfile | null;
+  session: Session | null;
   loading: boolean;
   isAdmin: boolean;
   token: string | null;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, firstName: string, lastName: string) => Promise<void>;
-  signOut: () => void;
+  signInWithGoogle: () => Promise<void>;
+  signOut: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+async function fetchProfile(userId: string): Promise<UserProfile | null> {
+  const { data, error } = await supabase
+    .from('user_profiles')
+    .select('*')
+    .eq('id', userId)
+    .maybeSingle();
+  if (error) return null;
+  return data as UserProfile | null;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [token, setToken] = useState<string | null>(localStorage.getItem('auth_token'));
+  const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const hostname = window.location.hostname;
-    const isLocal = hostname === 'localhost' || hostname === '127.0.0.1';
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      setUser(session?.user ?? null);
+      if (session?.user) {
+        (async () => {
+          const p = await fetchProfile(session.user.id);
+          setProfile(p);
+          setLoading(false);
+        })();
+      } else {
+        setLoading(false);
+      }
+    });
 
-    if (isLocal) {
-      const mockUser: AuthUser = { id: 'dev-admin-local', email: 'dev@localhost' };
-      const mockProfile: UserProfile = {
-        id: 'dev-admin-local',
-        email: 'dev@localhost',
-        first_name: 'Dev',
-        last_name: 'Admin',
-        is_admin: true,
-        is_blocked: false,
-      };
-      setUser(mockUser);
-      setProfile(mockProfile);
-      setLoading(false);
-      return;
-    }
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      setSession(session);
+      setUser(session?.user ?? null);
+      if (session?.user) {
+        (async () => {
+          const p = await fetchProfile(session.user.id);
+          setProfile(p);
+        })();
+      } else {
+        setProfile(null);
+      }
+    });
 
-    if (!token) {
-      setLoading(false);
-      return;
-    }
-
-    api.get('/auth/me')
-      .then(({ data }) => {
-        setUser({ id: data.id, email: data.email });
-        setProfile(data);
-      })
-      .catch(() => {
-        localStorage.removeItem('auth_token');
-        setToken(null);
-      })
-      .finally(() => setLoading(false));
-  }, [token]);
+    return () => subscription.unsubscribe();
+  }, []);
 
   const signIn = async (email: string, password: string) => {
-    const { data } = await api.post('/auth/login', { email, password });
-    localStorage.setItem('auth_token', data.token);
-    setToken(data.token);
-    setUser({ id: data.user.id, email: data.user.email });
-    setProfile(data.user);
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) throw new Error(error.message);
   };
 
   const signUp = async (email: string, password: string, firstName: string, lastName: string) => {
-    const { data } = await api.post('/auth/register', { email, password, first_name: firstName, last_name: lastName });
-    localStorage.setItem('auth_token', data.token);
-    setToken(data.token);
-    setUser({ id: data.user.id, email: data.user.email });
-    setProfile(data.user);
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: { first_name: firstName, last_name: lastName },
+      },
+    });
+    if (error) throw new Error(error.message);
   };
 
-  const signOut = () => {
-    localStorage.removeItem('auth_token');
-    setToken(null);
+  const signInWithGoogle = async () => {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: window.location.origin,
+      },
+    });
+    if (error) throw new Error(error.message);
+  };
+
+  const signOut = async () => {
+    await supabase.auth.signOut();
     setUser(null);
     setProfile(null);
+    setSession(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, isAdmin: profile?.is_admin ?? false, token, signIn, signUp, signOut }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        profile,
+        session,
+        loading,
+        isAdmin: profile?.is_admin ?? false,
+        token: session?.access_token ?? null,
+        signIn,
+        signUp,
+        signInWithGoogle,
+        signOut,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
