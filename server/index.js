@@ -1,6 +1,5 @@
 import express from 'express';
 import cors from 'cors';
-import passport from 'passport';
 import pool from './db.js';
 import problemsRouter from './routes/problems.js';
 import authRouter from './routes/auth.js';
@@ -9,12 +8,8 @@ import adminRouter from './routes/admin.js';
 const app = express();
 const PORT = process.env.PORT || 3001;
 
-app.use(cors({
-  origin: process.env.FRONTEND_URL || '*',
-  credentials: true,
-}));
+app.use(cors({ origin: '*' }));
 app.use(express.json());
-app.use(passport.initialize());
 
 app.use('/api/auth', authRouter);
 app.use('/api/problems', problemsRouter);
@@ -57,6 +52,7 @@ async function ensureTables() {
     CREATE TABLE IF NOT EXISTS user_profiles (
       id VARCHAR(36) PRIMARY KEY,
       email VARCHAR(255) NOT NULL UNIQUE,
+      password_hash VARCHAR(255),
       first_name VARCHAR(100) DEFAULT '',
       last_name VARCHAR(100) DEFAULT '',
       avatar_url VARCHAR(500),
@@ -66,13 +62,14 @@ async function ensureTables() {
     )
   `);
 
-  // Ensure avatar_url column exists for existing deployments
-  const [[avatarCol]] = await pool.query(
+  // Add password_hash if the table existed before this column was introduced
+  const [[cols]] = await pool.query(
     `SELECT COUNT(*) AS cnt FROM information_schema.columns
-     WHERE table_schema = DATABASE() AND table_name = 'user_profiles' AND column_name = 'avatar_url'`
+     WHERE table_schema = DATABASE() AND table_name = 'user_profiles' AND column_name = 'password_hash'`
   );
-  if (avatarCol.cnt === 0) {
-    await pool.query(`ALTER TABLE user_profiles ADD COLUMN avatar_url VARCHAR(500) AFTER last_name`);
+  if (cols.cnt === 0) {
+    await pool.query(`ALTER TABLE user_profiles ADD COLUMN password_hash VARCHAR(255) AFTER email`);
+    console.log('Added password_hash column to user_profiles');
   }
 
   console.log('Tables verified/created');
