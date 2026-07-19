@@ -13,11 +13,11 @@ import { JavaProblem } from './types/problem.types';
 import { DEFAULT_JAVA_CODE } from './constants/defaultCode';
 import { useNavigation } from './hooks/useNavigation';
 import { useExecutionLimit } from './hooks/useExecutionLimit';
-import { Code2, Terminal } from 'lucide-react';
+
 import { errorHandlingService } from './services/ErrorHandlingService';
 import { problemLinkService } from './services/ProblemLinkService';
 import { metaTagService } from './services/MetaTagService';
-import { Loader2, Terminal } from 'lucide-react';
+import { Loader2, Code2, Terminal } from 'lucide-react';
 
 type LayoutMode = 'bottom' | 'side';
 
