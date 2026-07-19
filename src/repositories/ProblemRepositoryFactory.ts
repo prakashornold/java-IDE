@@ -1,8 +1,8 @@
 import { IProblemRepository } from './IProblemRepository';
-import { ApiProblemRepository } from './ApiProblemRepository';
+import { SupabaseProblemRepository } from './SupabaseProblemRepository';
 
 export class ProblemRepositoryFactory {
   static create(): IProblemRepository {
-    return new ApiProblemRepository();
+    return new SupabaseProblemRepository();
   }
 }
