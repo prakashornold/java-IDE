@@ -59,7 +59,7 @@ export function OutputPanel({ output, isRunning, hasError, layoutMode, onToggleL
       </div>
 
       <div className="flex-1 flex flex-col overflow-hidden">
-        <div className="flex flex-col border-b border-[#282934]" style={{ height: '15%', minHeight: '60px' }}>
+        <div className="flex flex-col border-b border-[#282934]" style={{ height: isMobile ? '22%' : '15%', minHeight: isMobile ? '90px' : '60px' }}>
           <div className="flex items-center gap-2 px-3.5 sm:px-4 py-1.5 bg-[#1e1f26]/60 border-b border-[#282934]/60">
             <Keyboard className="w-3 sm:w-3.5 h-3 sm:h-3.5 text-[#7d8490]" />
             <span className="text-xs font-medium text-[#9ba1ad]">Input (stdin)</span>
@@ -68,7 +68,7 @@ export function OutputPanel({ output, isRunning, hasError, layoutMode, onToggleL
             value={stdin}
             onChange={(e) => onStdinChange(e.target.value)}
             placeholder="Enter program input here (one value per line)..."
-            className="flex-1 w-full px-3.5 sm:px-4 py-2 bg-[#1a1b22] text-[#d5d9e0] font-mono text-xs sm:text-sm resize-none focus:outline-none placeholder:text-[#5d6472] transition-colors"
+            className="flex-1 w-full px-3.5 sm:px-4 py-2.5 sm:py-2 bg-[#1a1b22] text-[#d5d9e0] font-mono text-xs sm:text-sm resize-none focus:outline-none placeholder:text-[#5d6472] transition-colors"
             spellCheck={false}
           />
         </div>

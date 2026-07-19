@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronRight, ChevronDown, List, FolderOpen, Folder } from 'lucide-react';
+import { ChevronRight, ChevronDown, List, FolderOpen, Folder, X } from 'lucide-react';
 import { JavaProblem } from '../types/problem.types';
 import { getDifficultyColor, getDifficultyBgColor, compareDifficulty } from '../config/difficultyConfig';
 
@@ -63,11 +63,19 @@ export function ProblemSidebar({ problems, onSelectProblem, isOpen, onClose, cur
         className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 md:hidden"
         onClick={onClose}
       />
-      <div className="w-full bg-[#1a1b22] flex flex-col h-full md:relative fixed left-0 top-0 z-50 md:z-auto md:w-full" style={{ width: isMobile ? '16rem' : '100%' }}>
+      <div className="w-full bg-[#1a1b22] flex flex-col h-full md:relative fixed left-0 top-0 z-50 md:z-auto md:w-full shadow-2xl shadow-black/50 md:shadow-none" style={{ width: isMobile ? '85vw' : '100%', maxWidth: isMobile ? '20rem' : undefined }}>
         <div className="flex items-center gap-2 px-3.5 py-2.5 border-b border-[#282934] bg-[#1e1f26]">
           <List className="w-4 h-4 text-[#7d8490]" />
           <span className="text-sm font-semibold text-[#d5d9e0]">Problems</span>
           <span className="ml-auto text-[11px] text-[#9ba1ad] font-semibold bg-[#25262f] px-2 py-0.5 rounded-md border border-[#282934]">{problems.length}</span>
+          {isMobile && (
+            <button
+              onClick={onClose}
+              className="ml-1 w-7 h-7 flex items-center justify-center rounded-md text-[#7d8490] hover:text-[#d5d9e0] hover:bg-[#25262f] transition-all"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
         <div className="flex-1 overflow-y-auto">

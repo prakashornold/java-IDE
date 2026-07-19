@@ -51,10 +51,10 @@ export function CodeEditor({ value, onChange, onRun, currentProblem, isRunning, 
       cursorBlinking: 'smooth' as const,
       cursorSmoothCaretAnimation: 'on' as const,
       padding: {
-        top: isMobile ? 4 : isTablet ? 10 : 16,
-        bottom: isMobile ? 4 : isTablet ? 10 : 16
+        top: isMobile ? 6 : isTablet ? 10 : 16,
+        bottom: isMobile ? 6 : isTablet ? 10 : 16
       },
-      lineHeight: isMobile ? 16 : isTablet ? 20 : 22,
+      lineHeight: isMobile ? 18 : isTablet ? 20 : 22,
       scrollbar: {
         vertical: 'auto' as const,
         horizontal: 'auto' as const,
@@ -156,7 +156,7 @@ export function CodeEditor({ value, onChange, onRun, currentProblem, isRunning, 
             {onToggleSidebar && (
               <button
                 onClick={onToggleSidebar}
-                className="flex items-center gap-1.5 text-sm font-medium text-[#9ba1ad] hover:text-[#d5d9e0] hover:bg-[#25262f] px-3 py-2.5 transition-all border-r border-[#282934]"
+                className="flex items-center gap-1.5 text-sm font-medium text-[#9ba1ad] hover:text-[#d5d9e0] hover:bg-[#25262f] px-2.5 py-2.5 transition-all border-r border-[#282934]"
                 title={isSidebarOpen ? 'Hide problems sidebar' : 'Show problems sidebar'}
               >
                 {isSidebarOpen ? (
@@ -239,14 +239,8 @@ export function CodeEditor({ value, onChange, onRun, currentProblem, isRunning, 
               <button
                 onClick={handleRunClick}
                 disabled={isRunning}
-                className="flex items-center gap-1.5 px-4 py-1.5 rounded-md text-xs font-semibold transition-all bg-gradient-to-r from-[#3a6d9e] to-[#2a5580] hover:from-[#4480b3] hover:to-[#336599] disabled:from-[#333440] disabled:to-[#333440] disabled:text-[#7d8490] disabled:cursor-not-allowed text-white shadow-sm shadow-[#3a6d9e]/20"
-                title={
-                  !user
-                    ? 'Click to login and run code'
-                    : isRunning
-                      ? 'Running...'
-                      : 'Run code (Ctrl+Enter)'
-                }
+                className="flex items-center gap-1.5 px-4 py-2 sm:py-1.5 rounded-md text-xs font-semibold transition-all bg-gradient-to-r from-[#3a6d9e] to-[#2a5580] hover:from-[#4480b3] hover:to-[#336599] disabled:from-[#333440] disabled:to-[#333440] disabled:text-[#7d8490] disabled:cursor-not-allowed text-white shadow-sm shadow-[#3a6d9e]/20"
+                title={!user ? 'Click to login and run code' : isRunning ? 'Running...' : 'Run code (Ctrl+Enter)'}
               >
                 {isRunning ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -270,7 +264,7 @@ export function CodeEditor({ value, onChange, onRun, currentProblem, isRunning, 
                   {currentProblem.difficulty}
                 </span>
               </div>
-              <h1 className="text-2xl font-bold text-[#f1f3f5] mb-4 tracking-tight">{currentProblem.title}</h1>
+              <h1 className="text-xl sm:text-2xl font-bold text-[#f1f3f5] mb-3 sm:mb-4 tracking-tight">{currentProblem.title}</h1>
             </div>
 
             {hasContent(currentProblem.description) && (
@@ -279,7 +273,7 @@ export function CodeEditor({ value, onChange, onRun, currentProblem, isRunning, 
                   <span className={`w-1 h-4 rounded-sm ${getSectionAccent('description')}`}></span>
                   Description
                 </h2>
-                <div className="bg-[#1e1f26] rounded-lg p-5 border border-[#282934]">
+                <div className="bg-[#1e1f26] rounded-lg p-4 sm:p-5 border border-[#282934]">
                   <div className="markdown-content">
                     {renderMarkdown(currentProblem.description || '')}
                   </div>
@@ -294,8 +288,8 @@ export function CodeEditor({ value, onChange, onRun, currentProblem, isRunning, 
                     <span className={`w-1 h-4 rounded-sm ${getSectionAccent('input')}`}></span>
                     Sample Input
                   </h2>
-                  <div className="bg-[#1e1f26] rounded-lg p-5 border border-[#282934]">
-                    <pre className="text-[#d5d9e0] font-mono text-sm whitespace-pre-wrap break-words overflow-x-auto leading-relaxed">{currentProblem.input}</pre>
+                  <div className="bg-[#1e1f26] rounded-lg p-4 sm:p-5 border border-[#282934]">
+                    <pre className="text-[#d5d9e0] font-mono text-xs sm:text-sm whitespace-pre-wrap break-words overflow-x-auto leading-relaxed">{currentProblem.input}</pre>
                   </div>
                 </div>
               )}
@@ -306,8 +300,8 @@ export function CodeEditor({ value, onChange, onRun, currentProblem, isRunning, 
                     <span className={`w-1 h-4 rounded-sm ${getSectionAccent('output')}`}></span>
                     Expected Output
                   </h2>
-                  <div className="bg-[#1e1f26] rounded-lg p-5 border border-[#282934]">
-                    <pre className="text-[#d5d9e0] font-mono text-sm whitespace-pre-wrap break-words overflow-x-auto leading-relaxed">{currentProblem.output}</pre>
+                  <div className="bg-[#1e1f26] rounded-lg p-4 sm:p-5 border border-[#282934]">
+                    <pre className="text-[#d5d9e0] font-mono text-xs sm:text-sm whitespace-pre-wrap break-words overflow-x-auto leading-relaxed">{currentProblem.output}</pre>
                   </div>
                 </div>
               )}
@@ -317,7 +311,7 @@ export function CodeEditor({ value, onChange, onRun, currentProblem, isRunning, 
       )}
 
       {currentProblem && activeTab === 'hints' && (
-        <div className="flex-1 overflow-auto bg-[#1a1b22] p-6">
+        <div className="flex-1 overflow-auto bg-[#1a1b22] p-4 sm:p-6">
           {!user ? (
             <div className="h-full flex items-center justify-center">
               <div className="text-center px-6 py-8 max-w-sm">
@@ -336,16 +330,16 @@ export function CodeEditor({ value, onChange, onRun, currentProblem, isRunning, 
             </div>
           ) : (
             <div className="max-w-4xl mx-auto space-y-4">
-              <h2 className="text-xl font-bold text-[#f1f3f5] mb-4 tracking-tight">Hints</h2>
+              <h2 className="text-lg sm:text-xl font-bold text-[#f1f3f5] mb-3 sm:mb-4 tracking-tight">Hints</h2>
 
               {hasContent(currentProblem.hints) ? (
-                <div className="bg-[#1e1f26] rounded-lg p-5 border border-[#282934]">
+                <div className="bg-[#1e1f26] rounded-lg p-4 sm:p-5 border border-[#282934]">
                   <div className="markdown-content">
                     {renderMarkdown(currentProblem.hints!)}
                   </div>
                 </div>
               ) : (
-                <div className="bg-[#1e1f26] rounded-lg p-5 border border-[#282934]">
+                <div className="bg-[#1e1f26] rounded-lg p-4 sm:p-5 border border-[#282934]">
                   <p className="text-sm text-[#9ba1ad]">
                     No specific hints available for this problem. Try breaking down the problem into smaller steps.
                   </p>

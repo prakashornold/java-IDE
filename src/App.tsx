@@ -13,6 +13,7 @@ import { JavaProblem } from './types/problem.types';
 import { DEFAULT_JAVA_CODE } from './constants/defaultCode';
 import { useNavigation } from './hooks/useNavigation';
 import { useExecutionLimit } from './hooks/useExecutionLimit';
+import { Code2, Terminal } from 'lucide-react';
 import { errorHandlingService } from './services/ErrorHandlingService';
 import { problemLinkService } from './services/ProblemLinkService';
 import { metaTagService } from './services/MetaTagService';
@@ -43,6 +44,7 @@ function App() {
   const [isMobile, setIsMobile] = useState(false);
   const [outputSize, setOutputSize] = useState(26.67);
   const [isResizing, setIsResizing] = useState(false);
+  const [mobileView, setMobileView] = useState<'code' | 'output'>('code');
   const [currentProblem, setCurrentProblem] = useState<JavaProblem | null>(null);
   const [cachedProblems, setCachedProblems] = useState<JavaProblem[] | null>(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -134,6 +136,8 @@ function App() {
       setShowAuthModal(true);
       return;
     }
+
+    if (isMobile) setMobileView('output');
 
     setIsRunning(true);
     setOutput('');
@@ -283,7 +287,10 @@ function App() {
 
       <div className="flex-1 flex overflow-hidden">
         {isSidebarOpen && cachedProblems && (
-          <div className="border-r border-[#282934]" style={{ width: '20%' }}>
+          <div
+            className={isMobile ? '' : 'border-r border-[#282934]'}
+            style={isMobile ? undefined : { width: '20%' }}
+          >
             <ProblemSidebar
               problems={cachedProblems}
               onSelectProblem={handleSelectProblem}
@@ -300,58 +307,110 @@ function App() {
           className={`flex overflow-hidden ${layoutMode === 'bottom' || isMobile ? 'flex-col' : 'flex-row'}`}
           style={{ width: isSidebarOpen && !isMobile ? '80%' : '100%' }}
         >
-          <div
-            className="relative overflow-hidden flex flex-col bg-[#1a1b22]"
-            style={{
-              [layoutMode === 'bottom' || isMobile ? 'height' : 'width']: isMobile ? '50%' : `${100 - outputSize}%`
-            }}
-          >
-            <div className="flex-1 overflow-hidden">
-              <CodeEditor
-                value={code}
-                onChange={setCode}
-                onRun={handleRunCode}
-                currentProblem={currentProblem}
-                isRunning={isRunning}
-                onShowSolution={handleShowSolution}
-                onShowAuthModal={() => setShowAuthModal(true)}
-                onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
-                isSidebarOpen={isSidebarOpen}
+          {isMobile ? (
+            <>
+              <div className="flex items-center gap-1 px-2 py-1.5 border-b border-[#282934] bg-[#1e1f26] flex-shrink-0">
+                <button
+                  onClick={() => setMobileView('code')}
+                  className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold transition-all ${
+                    mobileView === 'code'
+                      ? 'bg-[#5294d0]/15 text-[#5294d0]'
+                      : 'text-[#7d8490] hover:bg-[#25262f]'
+                  }`}
+                >
+                  <Code2 className="w-3.5 h-3.5" />
+                  Code
+                </button>
+                <button
+                  onClick={() => setMobileView('output')}
+                  className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold transition-all relative ${
+                    mobileView === 'output'
+                      ? 'bg-[#5294d0]/15 text-[#5294d0]'
+                      : 'text-[#7d8490] hover:bg-[#25262f]'
+                  }`}
+                >
+                  <Terminal className="w-3.5 h-3.5" />
+                  Output
+                  {output && mobileView !== 'output' && (
+                    <span className="absolute top-1.5 right-3 w-1.5 h-1.5 rounded-full bg-[#5294d0]" />
+                  )}
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-hidden bg-[#1a1b22]">
+                {mobileView === 'code' ? (
+                  <CodeEditor
+                    value={code}
+                    onChange={setCode}
+                    onRun={handleRunCode}
+                    currentProblem={currentProblem}
+                    isRunning={isRunning}
+                    onShowSolution={handleShowSolution}
+                    onShowAuthModal={() => setShowAuthModal(true)}
+                    onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
+                    isSidebarOpen={isSidebarOpen}
+                  />
+                ) : (
+                  <OutputPanel
+                    output={output}
+                    isRunning={isRunning}
+                    hasError={hasError}
+                    layoutMode={layoutMode}
+                    onToggleLayout={toggleLayout}
+                    isMobile={isMobile}
+                    stdin={stdin}
+                    onStdinChange={setStdin}
+                  />
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              <div
+                className="relative overflow-hidden flex flex-col bg-[#1a1b22]"
+                style={{ [layoutMode === 'bottom' ? 'height' : 'width']: `${100 - outputSize}%` }}
+              >
+                <div className="flex-1 overflow-hidden">
+                  <CodeEditor
+                    value={code}
+                    onChange={setCode}
+                    onRun={handleRunCode}
+                    currentProblem={currentProblem}
+                    isRunning={isRunning}
+                    onShowSolution={handleShowSolution}
+                    onShowAuthModal={() => setShowAuthModal(true)}
+                    onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
+                    isSidebarOpen={isSidebarOpen}
+                  />
+                </div>
+              </div>
+
+              <div
+                className={`resize-handle ${layoutMode === 'bottom'
+                  ? 'w-full cursor-ns-resize'
+                  : 'h-full cursor-ew-resize'
+                  } ${isResizing ? 'active' : ''}`}
+                style={{ [layoutMode === 'bottom' ? 'height' : 'width']: '4px' }}
+                onMouseDown={handleMouseDown}
               />
-            </div>
-          </div>
 
-          {!isMobile && (
-            <div
-              className={`resize-handle ${layoutMode === 'bottom'
-                ? 'w-full cursor-ns-resize'
-                : 'h-full cursor-ew-resize'
-                } ${isResizing ? 'active' : ''}`}
-              style={{
-                [layoutMode === 'bottom' ? 'height' : 'width']: '4px',
-              }}
-              onMouseDown={handleMouseDown}
-            >
-            </div>
+              <div
+                className="bg-[#1a1b22]"
+                style={{ [layoutMode === 'bottom' ? 'height' : 'width']: `${outputSize}%` }}
+              >
+                <OutputPanel
+                  output={output}
+                  isRunning={isRunning}
+                  hasError={hasError}
+                  layoutMode={layoutMode}
+                  onToggleLayout={toggleLayout}
+                  isMobile={isMobile}
+                  stdin={stdin}
+                  onStdinChange={setStdin}
+                />
+              </div>
+            </>
           )}
-
-          <div
-            className={`bg-[#1a1b22] ${isMobile ? 'border-t border-[#282934]' : ''}`}
-            style={{
-              [layoutMode === 'bottom' || isMobile ? 'height' : 'width']: isMobile ? '50%' : `${outputSize}%`
-            }}
-          >
-            <OutputPanel
-              output={output}
-              isRunning={isRunning}
-              hasError={hasError}
-              layoutMode={layoutMode}
-              onToggleLayout={toggleLayout}
-              isMobile={isMobile}
-              stdin={stdin}
-              onStdinChange={setStdin}
-            />
-          </div>
         </div>
       </div>
 
