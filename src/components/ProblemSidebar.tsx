@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { ChevronRight, ChevronDown, List, FolderOpen, Folder, X } from 'lucide-react';
 import { JavaProblem } from '../types/problem.types';
 import { getDifficultyColor, getDifficultyBgColor, compareDifficulty } from '../config/difficultyConfig';
@@ -34,6 +34,16 @@ export function ProblemSidebar({ problems, onSelectProblem, isOpen, onClose, cur
     acc[category][problem.difficulty].push(problem);
     return acc;
   }, {} as Record<string, Record<string, JavaProblem[]>>);
+
+  useEffect(() => {
+    if (problems.length === 0) return;
+    setExpandedCategories(new Set(Object.keys(problemsByCategory)));
+    const diffKeys = new Set<string>();
+    Object.entries(problemsByCategory).forEach(([category, difficulties]) => {
+      Object.keys(difficulties).forEach(diff => diffKeys.add(`${category}-${diff}`));
+    });
+    setExpandedDifficulties(diffKeys);
+  }, [problems.length]);
 
   const toggleCategory = (category: string) => {
     const newExpanded = new Set(expandedCategories);
