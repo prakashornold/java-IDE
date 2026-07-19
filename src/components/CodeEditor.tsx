@@ -1,5 +1,5 @@
 import Editor from '@monaco-editor/react';
-import { Loader2, Play, Eye, EyeOff, PanelLeftClose, PanelLeft, Lock, FileCode } from 'lucide-react';
+import { Loader2, Play, Eye, EyeOff, PanelLeftClose, PanelLeft, Lock, FileCode, Wand2 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { useState, useEffect, useRef } from 'react';
@@ -88,6 +88,7 @@ export function CodeEditor({ value, onChange, onRun, currentProblem, isRunning, 
       setIsShowingSolution(false);
       onChange(currentProblem.starter_code || '');
       setActiveTab('problem');
+      autoFormat();
     }
   }, [currentProblem]);
 
@@ -104,9 +105,11 @@ export function CodeEditor({ value, onChange, onRun, currentProblem, isRunning, 
       if (onShowSolution) {
         onShowSolution();
       }
+      autoFormat();
     } else {
       onChange(currentProblem?.starter_code || '');
       setIsShowingSolution(false);
+      autoFormat();
     }
   };
 
@@ -129,9 +132,25 @@ export function CodeEditor({ value, onChange, onRun, currentProblem, isRunning, 
       editor.addCommand(monacoInstance.KeyMod.CtrlCmd | monacoInstance.KeyCode.Enter, () => {
         onRun();
       });
+      editor.addCommand(monacoInstance.KeyMod.CtrlCmd | monacoInstance.KeyMod.Shift | monacoInstance.KeyCode.KeyF, () => {
+        handleFormat();
+      });
     }
 
     editor.focus();
+  };
+
+  const handleFormat = async () => {
+    const editor = editorRef.current;
+    if (!editor) return;
+    await editor.getAction('editor.action.formatDocument').run();
+  };
+
+  const autoFormat = () => {
+    requestAnimationFrame(() => {
+      const editor = editorRef.current;
+      if (editor) editor.getAction('editor.action.formatDocument').run();
+    });
   };
 
   const getSectionAccent = (type: 'description' | 'input' | 'output') => {
@@ -235,6 +254,15 @@ export function CodeEditor({ value, onChange, onRun, currentProblem, isRunning, 
                   <span className="hidden sm:inline">Hide Solution</span>
                 </button>
               )}
+
+              <button
+                onClick={handleFormat}
+                className="flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-md text-xs font-medium transition-all bg-[#25262f] hover:bg-[#2c2d38] text-[#9ba1ad] hover:text-[#d5d9e0] border border-[#383946]"
+                title="Format Java code (Ctrl+Shift+F)"
+              >
+                <Wand2 className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Format</span>
+              </button>
 
               <button
                 onClick={handleRunClick}
