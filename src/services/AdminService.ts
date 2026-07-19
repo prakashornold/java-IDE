@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase';
 import { UserProfile } from '../types/user.types';
 import { AddProblemData, ProblemData } from '../types/problem.types';
+import { formatJavaCode } from '../utils/javaFormatter';
 
 export type { UserProfile, AddProblemData, ProblemData };
 
@@ -77,8 +78,8 @@ export class AdminService {
       description: problemData.description || '',
       input: problemData.input || '',
       output: problemData.output || '',
-      starter_code: problemData.starter_code,
-      solution_code: problemData.solution_code,
+      starter_code: formatJavaCode(problemData.starter_code),
+      solution_code: formatJavaCode(problemData.solution_code),
       hints: problemData.hints || '',
       number: nextNumber,
     });
@@ -108,12 +109,16 @@ export class AdminService {
   }
 
   async updateProblem(id: string, problemData: Partial<AddProblemData>): Promise<void> {
+    const payload: Record<string, unknown> = { ...problemData, updated_at: new Date().toISOString() };
+    if (typeof payload.starter_code === 'string') {
+      payload.starter_code = formatJavaCode(payload.starter_code);
+    }
+    if (typeof payload.solution_code === 'string') {
+      payload.solution_code = formatJavaCode(payload.solution_code);
+    }
     const { error } = await supabase
       .from('java_problems')
-      .update({
-        ...problemData,
-        updated_at: new Date().toISOString(),
-      })
+      .update(payload)
       .eq('id', id);
     if (error) throw new Error(error.message);
   }

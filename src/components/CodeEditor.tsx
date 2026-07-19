@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useState, useEffect, useRef } from 'react';
 import { JavaProblem } from '../types/problem.types';
 import { hasContent } from '../utils/stringUtils';
+import { formatJavaCode } from '../utils/javaFormatter';
 import { ShareButton } from './ShareButton';
 import { renderMarkdown } from '../utils/markdownUtils';
 import { getDifficultyBadgeClass } from '../config/difficultyConfig';
@@ -86,9 +87,8 @@ export function CodeEditor({ value, onChange, onRun, currentProblem, isRunning, 
   useEffect(() => {
     if (currentProblem) {
       setIsShowingSolution(false);
-      onChange(currentProblem.starter_code || '');
+      onChange(formatJavaCode(currentProblem.starter_code || ''));
       setActiveTab('problem');
-      autoFormat();
     }
   }, [currentProblem]);
 
@@ -100,16 +100,14 @@ export function CodeEditor({ value, onChange, onRun, currentProblem, isRunning, 
 
     if (!isShowingSolution) {
       const fullSolution = currentProblem?.solution_code || '';
-      onChange(fullSolution);
+      onChange(formatJavaCode(fullSolution));
       setIsShowingSolution(true);
       if (onShowSolution) {
         onShowSolution();
       }
-      autoFormat();
     } else {
-      onChange(currentProblem?.starter_code || '');
+      onChange(formatJavaCode(currentProblem?.starter_code || ''));
       setIsShowingSolution(false);
-      autoFormat();
     }
   };
 
@@ -140,17 +138,13 @@ export function CodeEditor({ value, onChange, onRun, currentProblem, isRunning, 
     editor.focus();
   };
 
-  const handleFormat = async () => {
+  const handleFormat = () => {
+    const formatted = formatJavaCode(value);
+    if (formatted !== value) {
+      onChange(formatted);
+    }
     const editor = editorRef.current;
-    if (!editor) return;
-    await editor.getAction('editor.action.formatDocument').run();
-  };
-
-  const autoFormat = () => {
-    requestAnimationFrame(() => {
-      const editor = editorRef.current;
-      if (editor) editor.getAction('editor.action.formatDocument').run();
-    });
+    if (editor) editor.focus();
   };
 
   const getSectionAccent = (type: 'description' | 'input' | 'output') => {
