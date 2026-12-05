@@ -12,6 +12,8 @@ export interface JavaProblem {
   output?: string;
   starter_code?: string;
   solution_code?: string;
+  python_starter_code?: string;
+  python_solution_code?: string;
   hints?: string;
   created_at: string;
   updated_at: string;

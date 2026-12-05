@@ -3,7 +3,7 @@ import { IProblemRepository } from './IProblemRepository';
 import { JavaProblem, ProblemFilter } from '../types/problem.types';
 
 const TABLE = 'java_problems';
-const COLUMNS = 'id, number, title, category, difficulty, description, input, output, starter_code, solution_code, hints, created_at, updated_at';
+const COLUMNS = 'id, number, title, category, difficulty, description, input, output, starter_code, solution_code, python_starter_code, python_solution_code, hints, created_at, updated_at';
 
 function normalize(row: Record<string, unknown> | null): JavaProblem | null {
   if (!row) return null;

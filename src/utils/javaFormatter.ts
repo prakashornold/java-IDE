@@ -112,6 +112,7 @@ export function formatJavaCode(input: string): string {
 
   const lines: string[] = [];
   let depth = 0;
+  let parenDepth = 0;
   let blankCount = 0;
   let current = '';
 
@@ -164,7 +165,21 @@ export function formatJavaCode(input: string): string {
           continue;
         }
 
-        if (c === ';') {
+        if (c === '(') {
+          current += '(';
+          parenDepth++;
+          j++;
+          continue;
+        }
+
+        if (c === ')') {
+          current += ')';
+          parenDepth = Math.max(0, parenDepth - 1);
+          j++;
+          continue;
+        }
+
+        if (c === ';' && parenDepth === 0) {
           current += ';';
           flushCurrent();
           j++;

@@ -10,14 +10,22 @@ import { RedirectPage } from './components/RedirectPage';
 import { InterviewPrep } from './components/InterviewPrep';
 import { useServices } from './context/ServiceContext';
 import { JavaProblem } from './types/problem.types';
-import { DEFAULT_JAVA_CODE } from './constants/defaultCode';
+import { DEFAULT_JAVA_CODE, getDefaultCode } from './constants/defaultCode';
 import { useNavigation } from './hooks/useNavigation';
 import { useExecutionLimit } from './hooks/useExecutionLimit';
+import { SupportedLanguage } from './types/compiler.types';
 
 import { errorHandlingService } from './services/ErrorHandlingService';
 import { problemLinkService } from './services/ProblemLinkService';
 import { metaTagService } from './services/MetaTagService';
 import { Loader2, Code2, Terminal } from 'lucide-react';
+
+function getCodeForLanguage(problem: JavaProblem, lang: SupportedLanguage): string {
+  if (lang === 'python') {
+    return problem.python_starter_code || problem.starter_code || '';
+  }
+  return problem.starter_code || '';
+}
 
 type LayoutMode = 'bottom' | 'side';
 
@@ -37,6 +45,7 @@ function App() {
   const executionLimit = useExecutionLimit();
   const [code, setCode] = useState(DEFAULT_JAVA_CODE);
   const [stdin, setStdin] = useState('');
+  const [language, setLanguage] = useState<SupportedLanguage>('java');
   const [output, setOutput] = useState('');
   const [isRunning, setIsRunning] = useState(false);
   const [hasError, setHasError] = useState(false);
@@ -98,7 +107,7 @@ function App() {
 
         if (problem) {
           setCurrentProblem(problem);
-          setCode(problem.starter_code || '');
+          setCode(getCodeForLanguage(problem, language));
           setStdin(problem.input || '');
         }
       }
@@ -144,7 +153,7 @@ function App() {
     setHasError(false);
 
     try {
-      const result = await compilerService.execute(code, stdin);
+      const result = await compilerService.execute(code, stdin, language);
 
       if (result.error) {
         setOutput(result.error);
@@ -202,7 +211,7 @@ function App() {
    */
   const handleSelectProblem = (problem: JavaProblem) => {
     setCurrentProblem(problem);
-    setCode(problem.starter_code || '');
+    setCode(getCodeForLanguage(problem, language));
     setStdin(problem.input || '');
     setOutput('');
     setHasError(false);
@@ -219,9 +228,25 @@ function App() {
   };
 
   const handleShowSolution = () => {
-    if (!currentProblem || !currentProblem.solution_code) return;
-    setCode(currentProblem.solution_code);
+    if (!currentProblem) return;
+    const solution = language === 'python'
+      ? currentProblem.python_solution_code
+      : currentProblem.solution_code;
+    if (!solution) return;
+    setCode(solution);
     setStdin(currentProblem.input || '');
+    setOutput('');
+    setHasError(false);
+  };
+
+  const handleLanguageChange = (lang: SupportedLanguage) => {
+    if (lang === language) return;
+    setLanguage(lang);
+    if (currentProblem) {
+      setCode(getCodeForLanguage(currentProblem, lang));
+    } else {
+      setCode(getDefaultCode(lang));
+    }
     setOutput('');
     setHasError(false);
   };
@@ -349,6 +374,8 @@ function App() {
                     onShowAuthModal={() => setShowAuthModal(true)}
                     onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
                     isSidebarOpen={isSidebarOpen}
+                    language={language}
+                    onLanguageChange={handleLanguageChange}
                   />
                 ) : (
                   <OutputPanel
@@ -381,6 +408,8 @@ function App() {
                     onShowAuthModal={() => setShowAuthModal(true)}
                     onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
                     isSidebarOpen={isSidebarOpen}
+                    language={language}
+                    onLanguageChange={handleLanguageChange}
                   />
                 </div>
               </div>

@@ -5,10 +5,11 @@ import { useAuth } from '../context/AuthContext';
 import { useState, useEffect, useRef } from 'react';
 import { JavaProblem } from '../types/problem.types';
 import { hasContent } from '../utils/stringUtils';
-import { formatJavaCode } from '../utils/javaFormatter';
 import { ShareButton } from './ShareButton';
 import { renderMarkdown } from '../utils/markdownUtils';
 import { getDifficultyBadgeClass } from '../config/difficultyConfig';
+import { SupportedLanguage } from '../types/compiler.types';
+import { formatCode } from '../utils/formatter';
 
 interface CodeEditorProps {
   value: string;
@@ -20,11 +21,13 @@ interface CodeEditorProps {
   onShowAuthModal?: () => void;
   onToggleSidebar?: () => void;
   isSidebarOpen?: boolean;
+  language: SupportedLanguage;
+  onLanguageChange: (lang: SupportedLanguage) => void;
 }
 
 type TabType = 'problem' | 'hints' | 'code';
 
-export function CodeEditor({ value, onChange, onRun, currentProblem, isRunning, onShowSolution, onShowAuthModal, onToggleSidebar, isSidebarOpen }: CodeEditorProps) {
+export function CodeEditor({ value, onChange, onRun, currentProblem, isRunning, onShowSolution, onShowAuthModal, onToggleSidebar, isSidebarOpen, language, onLanguageChange }: CodeEditorProps) {
   const { theme } = useTheme();
   const { user } = useAuth();
   const [editorOptions, setEditorOptions] = useState(() => getEditorOptions());
@@ -87,7 +90,10 @@ export function CodeEditor({ value, onChange, onRun, currentProblem, isRunning, 
   useEffect(() => {
     if (currentProblem) {
       setIsShowingSolution(false);
-      onChange(formatJavaCode(currentProblem.starter_code || ''));
+      const starter = language === 'python'
+        ? (currentProblem.python_starter_code || currentProblem.starter_code || '')
+        : (currentProblem.starter_code || '');
+      onChange(formatCode(starter, language));
       setActiveTab('problem');
     }
   }, [currentProblem]);
@@ -99,14 +105,19 @@ export function CodeEditor({ value, onChange, onRun, currentProblem, isRunning, 
     }
 
     if (!isShowingSolution) {
-      const fullSolution = currentProblem?.solution_code || '';
-      onChange(formatJavaCode(fullSolution));
+      const fullSolution = language === 'python'
+        ? (currentProblem?.python_solution_code || currentProblem?.solution_code || '')
+        : (currentProblem?.solution_code || '');
+      onChange(formatCode(fullSolution, language));
       setIsShowingSolution(true);
       if (onShowSolution) {
         onShowSolution();
       }
     } else {
-      onChange(formatJavaCode(currentProblem?.starter_code || ''));
+      const starter = language === 'python'
+        ? (currentProblem?.python_starter_code || currentProblem?.starter_code || '')
+        : (currentProblem?.starter_code || '');
+      onChange(formatCode(starter, language));
       setIsShowingSolution(false);
     }
   };
@@ -139,7 +150,7 @@ export function CodeEditor({ value, onChange, onRun, currentProblem, isRunning, 
   };
 
   const handleFormat = () => {
-    const formatted = formatJavaCode(value);
+    const formatted = formatCode(value, language);
     if (formatted !== value) {
       onChange(formatted);
     }
@@ -228,6 +239,23 @@ export function CodeEditor({ value, onChange, onRun, currentProblem, isRunning, 
                 <ShareButton problemTitle={currentProblem.title} />
               )}
 
+              <div className="flex items-center rounded-md border border-[#383946] bg-[#25262f] overflow-hidden">
+                <button
+                  onClick={() => onLanguageChange('java')}
+                  className={`px-2.5 py-1.5 text-xs font-semibold transition-all ${language === 'java' ? 'bg-[#5294d0]/20 text-[#5294d0]' : 'text-[#7d8490] hover:text-[#d5d9e0] hover:bg-[#2c2d38]'}`}
+                  title="Switch to Java"
+                >
+                  Java
+                </button>
+                <button
+                  onClick={() => onLanguageChange('python')}
+                  className={`px-2.5 py-1.5 text-xs font-semibold transition-all ${language === 'python' ? 'bg-[#5294d0]/20 text-[#5294d0]' : 'text-[#7d8490] hover:text-[#d5d9e0] hover:bg-[#2c2d38]'}`}
+                  title="Switch to Python"
+                >
+                  Python
+                </button>
+              </div>
+
               {currentProblem && !isShowingSolution && (
                 <button
                   onClick={handleToggleSolution}
@@ -252,7 +280,7 @@ export function CodeEditor({ value, onChange, onRun, currentProblem, isRunning, 
               <button
                 onClick={handleFormat}
                 className="flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-md text-xs font-medium transition-all bg-[#25262f] hover:bg-[#2c2d38] text-[#9ba1ad] hover:text-[#d5d9e0] border border-[#383946]"
-                title="Format Java code (Ctrl+Shift+F)"
+                title={`Format ${language === 'python' ? 'Python' : 'Java'} code (Ctrl+Shift+F)`}
               >
                 <Wand2 className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Format</span>
@@ -378,6 +406,7 @@ export function CodeEditor({ value, onChange, onRun, currentProblem, isRunning, 
             height="100%"
             width="100%"
             defaultLanguage="java"
+            language={language}
             value={value}
             onChange={handleEditorChange}
             onMount={handleEditorMount}
